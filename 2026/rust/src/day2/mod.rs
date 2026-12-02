@@ -20,7 +20,19 @@ impl utils::Solver<2> for Solver {
     }
 
     fn part2(&self, input: &str) -> Result<Self::Part2, Box<dyn std::error::Error>> {
-        todo!()
+        let wp = "roygbv";
+        let mut waypoints = wp.chars().cycle();
+        waypoints.next();
+
+        let mut ipt = input.trim().chars().collect::<Vec<_>>();
+        let order = ['r', 'v', 'b', 'g', 'y', 'o'];
+        ipt.sort_unstable_by_key(|&c| order.iter().position(|&x| x == c).unwrap_or(usize::MAX));
+
+        let mut ans = 0;
+        for c in ipt {
+            ans += find_jump(&mut waypoints, c);
+        }
+        Ok(ans)
     }
 }
 
