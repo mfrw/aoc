@@ -41,7 +41,51 @@ impl utils::Solver<3> for Solver {
     }
 
     fn part2(&self, input: &str) -> Result<Self::Part2, Box<dyn std::error::Error>> {
-        todo!()
+        let forest = parse_input(input).unwrap();
+        let width = forest[0].len();
+        let height = forest.len();
+
+        let grid = forest
+            .into_iter()
+            .flat_map(|l| l.into_iter())
+            .collect::<Vec<_>>();
+
+        let mut squares = Vec::new();
+        for y in 0..height {
+            for x in 0..width {
+                if grid[y * width + x] == '#' {
+                    squares.push((x as isize, y as isize));
+                }
+            }
+        }
+
+        let mut total = 0;
+        for (ia, sa) in squares.iter().enumerate() {
+            for sb in squares.iter().skip(ia + 1) {
+                let dx = sb.0 - sa.0;
+                let dy = sb.1 - sa.1;
+
+                let bottom_right_x = sb.0 - dy;
+                let bottom_right_y = sb.1 + dx;
+                let bottom_left_x = sa.0 - dy;
+                let bottom_left_y = sa.1 + dx;
+
+                if bottom_right_x >= 0
+                    && bottom_right_x < width as isize
+                    && bottom_right_y >= 0
+                    && bottom_right_y < height as isize
+                    && grid[(bottom_right_y * width as isize + bottom_right_x) as usize] == '#'
+                    && bottom_left_x >= 0
+                    && bottom_left_x < width as isize
+                    && bottom_left_y >= 0
+                    && bottom_left_y < height as isize
+                    && grid[(bottom_left_y * width as isize + bottom_left_x) as usize] == '#'
+                {
+                    total += 1;
+                }
+            }
+        }
+        Ok(total / 2)
     }
 }
 
