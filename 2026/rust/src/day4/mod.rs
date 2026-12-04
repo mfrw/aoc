@@ -8,11 +8,7 @@ impl utils::Solver<4> for Solver {
     type Part2 = usize;
 
     fn part1(&self, input: &str) -> Result<Self::Part1, Box<dyn std::error::Error>> {
-        let mut ans = 0;
-        for line in input.lines() {
-            ans += instructions(line);
-        }
-        Ok(ans)
+        Ok(input.lines().map(instructions).sum())
     }
 
     fn part2(&self, input: &str) -> Result<Self::Part2, Box<dyn std::error::Error>> {
