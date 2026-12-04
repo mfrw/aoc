@@ -16,7 +16,7 @@ impl utils::Solver<4> for Solver {
     }
 
     fn part2(&self, input: &str) -> Result<Self::Part2, Box<dyn std::error::Error>> {
-        todo!()
+        Ok(instructions(&input.lines().collect::<String>()))
     }
 }
 
