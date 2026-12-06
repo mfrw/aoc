@@ -1,4 +1,6 @@
 use std::fmt::Display;
+pub mod grid;
+pub mod point;
 
 pub fn get_input(pth: &str) -> Result<String, std::io::Error> {
     std::fs::read_to_string(pth)
