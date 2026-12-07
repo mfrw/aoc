@@ -8,7 +8,7 @@ pub struct Solver;
 impl utils::Solver<7> for Solver {
     type Part1 = String;
 
-    type Part2 = usize;
+    type Part2 = String;
 
     fn part1(&self, input: &str) -> Result<Self::Part1, Box<dyn std::error::Error>> {
         let rules: HashMap<_, _> = parse(input)?.into_iter().collect();
@@ -16,7 +16,57 @@ impl utils::Solver<7> for Solver {
     }
 
     fn part2(&self, input: &str) -> Result<Self::Part2, Box<dyn std::error::Error>> {
-        todo!()
+        let one = Frac::int(1);
+        let mut pivots: HashMap<&str, (Row, Point)> = HashMap::new();
+        for (name, rule) in parse(input)? {
+            let mut row = Row::from([(name, one)]);
+            let mut c = [Frac::ZERO; 2];
+            match rule {
+                Rule::At(p) => c = p,
+                Rule::From(d, base) => {
+                    sub(&mut row, base, one);
+                    c = d;
+                }
+                Rule::Between(a, b) => {
+                    row.insert(name, Frac::int(2));
+                    sub(&mut row, a, one);
+                    sub(&mut row, b, one);
+                }
+            }
+            let known: Vec<&str> = row
+                .keys()
+                .copied()
+                .filter(|u| pivots.contains_key(u))
+                .collect();
+            for u in known {
+                let k = row.remove(u).unwrap();
+                let (rest, pc) = &pivots[u];
+                for (&v, &cv) in rest {
+                    sub(&mut row, v, k * cv);
+                }
+                c = [c[0] - k * pc[0], c[1] - k * pc[1]];
+            }
+            row.retain(|_, cu| !cu.is_zero());
+            let Some((&p, &k)) = row.iter().next() else {
+                continue;
+            };
+            let rest: Row = row
+                .iter()
+                .filter(|&(&u, _)| u != p)
+                .map(|(&u, &cu)| (u, cu / k))
+                .collect();
+            let c = [c[0] / k, c[1] / k];
+            for (qrest, qc) in pivots.values_mut() {
+                if let Some(kq) = qrest.remove(p) {
+                    for (&v, &cv) in &rest {
+                        sub(qrest, v, kq * cv);
+                    }
+                    *qc = [qc[0] - kq * c[0], qc[1] - kq * c[1]];
+                }
+            }
+            pivots.insert(p, (rest, c));
+        }
+        Ok(fmt(pivots["X"].1))
     }
 }
 
@@ -145,4 +195,11 @@ fn pos<'a>(
     };
     cache.insert(name, p);
     p
+}
+
+type Row<'a> = HashMap<&'a str, Frac>;
+
+fn sub<'a>(row: &mut Row<'a>, name: &'a str, v: Frac) {
+    let e = row.entry(name).or_insert(Frac::ZERO);
+    *e = *e - v;
 }
