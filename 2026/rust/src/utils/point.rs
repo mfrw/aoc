@@ -24,6 +24,7 @@
 //! [`counter_clockwise`]: Point::counter_clockwise
 //! [`manhattan`]: Point::manhattan
 //! [`Grid`]: crate::utils::grid
+#![allow(dead_code)]
 use std::hash::{Hash, Hasher};
 use std::ops::{Add, AddAssign, Mul, Sub, SubAssign};
 
