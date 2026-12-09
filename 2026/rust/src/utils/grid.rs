@@ -29,6 +29,7 @@
 //! [`parse_with_border`]: Grid::parse_with_border
 //! [`contains`]: Grid::contains
 //! [`same_size_with`]: Grid::same_size_with
+#![allow(dead_code)]
 use std::ops::{Index, IndexMut};
 
 use crate::utils::point::*;

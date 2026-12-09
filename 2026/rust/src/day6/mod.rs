@@ -9,7 +9,7 @@ impl utils::Solver<6> for Solver {
     type Part2 = String;
 
     fn part1(&self, input: &str) -> Result<Self::Part1, Box<dyn std::error::Error>> {
-        let mut g = parse(input);
+        let g = parse(input);
         Ok(g[point::Point::new(20, 20)])
     }
 
