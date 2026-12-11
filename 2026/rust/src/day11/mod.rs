@@ -5,7 +5,7 @@ pub struct Solver;
 impl utils::Solver<11> for Solver {
     type Part1 = i64;
 
-    type Part2 = usize;
+    type Part2 = i64;
 
     fn part1(&self, input: &str) -> Result<Self::Part1, Box<dyn std::error::Error>> {
         let ins = parse(input)?;
@@ -15,7 +15,13 @@ impl utils::Solver<11> for Solver {
     }
 
     fn part2(&self, input: &str) -> Result<Self::Part2, Box<dyn std::error::Error>> {
-        todo!()
+        let ins = parse(input)?;
+        let ans = State::find_inputs_for_target(2026, ins);
+        let mut total = 0;
+        for a in ans {
+            total += a.end - a.start;
+        }
+        Ok(total)
     }
 }
 
@@ -132,11 +138,90 @@ impl Instruction {
             }
         }
     }
+
+    fn preimage_interval(&self, out: Interval) -> Vec<Interval> {
+        // Domain of `x` where condition is TRUE vs FALSE
+        let (true_dom, false_dom) = match &self.cond {
+            Some(Expression::Lt(threshold)) => (
+                Interval::new(i64::MIN, *threshold),
+                Interval::new(*threshold, i64::MAX),
+            ),
+            Some(Expression::Gt(threshold)) => (
+                Interval::new(threshold.saturating_add(1), i64::MAX),
+                Interval::new(i64::MIN, threshold.saturating_add(1)),
+            ),
+            None => (
+                Some(Interval {
+                    start: i64::MIN,
+                    end: i64::MAX,
+                }),
+                None,
+            ),
+        };
+
+        let mut res = Vec::with_capacity(2);
+
+        // Branch 1: Statement executed. Invert f(x) over `out`, then intersect with `true_dom`.
+        if let Some(t_dom) = true_dom {
+            let inverted_out = match self.op {
+                // out = x + k  =>  x = out - k
+                Operation::Add => Interval::new(out.start - self.a, out.end - self.a),
+                // out = k - x  =>  x in [k - out.end + 1, k - out.start + 1)
+                Operation::Sub => Interval::new(self.a - out.end + 1, self.a - out.start + 1),
+            };
+            if let Some(valid) = inverted_out.and_then(|iv| iv.intersect(t_dom)) {
+                res.push(valid);
+            }
+        }
+
+        // Branch 2: Statement skipped (x == out). Intersect `out` with `false_dom`.
+        if let Some(f_dom) = false_dom {
+            if let Some(valid) = out.intersect(f_dom) {
+                res.push(valid);
+            }
+        }
+
+        res
+    }
 }
 
 struct State {
     acc: i64,
     instrs: Vec<Instruction>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct Interval {
+    start: i64,
+    end: i64,
+}
+
+impl Interval {
+    fn new(start: i64, end: i64) -> Option<Self> {
+        (start < end).then_some(Self { start, end })
+    }
+
+    fn intersect(self, other: Self) -> Option<Self> {
+        Self::new(self.start.max(other.start), self.end.min(other.end))
+    }
+}
+
+/// Normalizes a list of intervals by sorting and coalescing adjacent/overlapping ranges.
+fn normalize(mut intervals: Vec<Interval>) -> Vec<Interval> {
+    if intervals.is_empty() {
+        return intervals;
+    }
+    intervals.sort_unstable();
+    let mut merged = vec![intervals[0]];
+    for curr in intervals.into_iter().skip(1) {
+        let last = merged.last_mut().unwrap();
+        if curr.start <= last.end {
+            last.end = last.end.max(curr.end);
+        } else {
+            merged.push(curr);
+        }
+    }
+    merged
 }
 
 impl State {
@@ -146,7 +231,6 @@ impl State {
 
     fn step(acc: i64, ins: &Instruction) -> i64 {
         let tmp = ins.execute(acc);
-        println!("{acc} -> {:?} -> {tmp}", ins);
         tmp
     }
 
@@ -156,5 +240,22 @@ impl State {
             self.acc = tmp;
         }
         Some(self.acc)
+    }
+
+    fn find_inputs_for_target(target: i64, instructions: Vec<Instruction>) -> Vec<Interval> {
+        let mut intervals = vec![Interval {
+            start: target,
+            end: target + 1,
+        }];
+
+        for stmt in instructions.iter().rev() {
+            let mut next = Vec::with_capacity(intervals.len() + 2);
+            for iv in intervals {
+                next.extend(stmt.preimage_interval(iv));
+            }
+            intervals = normalize(next);
+        }
+
+        intervals
     }
 }
