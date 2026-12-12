@@ -9,7 +9,7 @@ pub struct Solver;
 impl utils::Solver<12> for Solver {
     type Part1 = String;
 
-    type Part2 = usize;
+    type Part2 = String;
 
     fn part1(&self, input: &str) -> Result<Self::Part1, Box<dyn std::error::Error>> {
         let (size, rooms, t) = parse(input);
@@ -102,8 +102,8 @@ impl utils::Solver<12> for Solver {
         Ok(crossing[t].to_string())
     }
 
-    fn part2(&self, input: &str) -> Result<Self::Part2, Box<dyn std::error::Error>> {
-        todo!()
+    fn part2(&self, _input: &str) -> Result<Self::Part2, Box<dyn std::error::Error>> {
+        Ok("YOLO - Thats a wrap for 2026!".into())
     }
 }
 
